@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>展場裝箱系統</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0d1117;--s1:#161b22;--s2:#1c2333;--border:#30363d;
+  --text:#e6edf3;--text2:#8b949e;--text3:#484f58;
+  --accent:#4caf50;--blue:#4a9eff;--danger:#ff6b6b;--warn:#ffb340;
+  --sans:'Segoe UI','Noto Sans TC',sans-serif;
+  --mono:'Cascadia Code','Consolas',monospace;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent;}
+
+/* NAV */
+.nav{display:flex;border-bottom:1px solid var(--border);background:var(--s1);overflow-x:auto;flex-shrink:0;}
+.nav-tab{padding:12px 20px;font-size:14px;color:var(--text3);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:.2s;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* PAGES */
+.main{flex:1;overflow:hidden;display:flex;}
+.page{display:none;width:100%;height:100%;overflow:hidden;flex-direction:column;padding:16px;}
+.page.active{display:flex;}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--s1);color:var(--text);font-size:13px;cursor:pointer;transition:.2s;font-family:var(--sans);}
+.btn:hover{background:var(--s2);}
+.btn-accent{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600;}
+.btn-accent:hover{opacity:.9;}
+.btn-danger{color:var(--danger);border-color:var(--danger);}
+.btn-blue{background:var(--blue);color:#000;border-color:var(--blue);font-weight:600;}
+
+/* INPUT */
+.inp{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;font-family:var(--sans);outline:none;transition:.2s;}
+.inp:focus{border-color:var(--blue);}
+.inp-sm{padding:6px 10px;font-size:13px;}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;}
+.card-title{font-size:15px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
+
+/* BOX LIST */
+.box-item{padding:12px;border:2px solid var(--border);border-radius:10px;margin-bottom:8px;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:10px;}
+.box-item:hover{border-color:var(--blue);}
+.box-item.active{border-color:var(--accent);background:rgba(76,175,80,.08);}
+.box-id{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--accent);min-width:70px;}
+.box-info{flex:1;min-width:0;}
+.box-note{font-size:12px;color:var(--text2);margin-top:2px;}
+.box-count{font-family:var(--mono);font-size:13px;color:var(--text2);white-space:nowrap;}
+
+/* SCAN AREA */
+.scan-bar{display:flex;gap:8px;margin-bottom:12px;align-items:center;}
+.scan-bar .inp{font-family:var(--mono);font-size:18px;padding:12px 14px;}
+
+/* ITEM ROW */
+.item-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;}
+.item-row:last-child{border-bottom:none;}
+.item-name{flex:1;min-width:0;}
+.item-name .sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.item-qty{display:flex;align-items:center;gap:4px;}
+.qb{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--s2);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.qb:active{background:var(--accent);color:#000;}
+.qn{font-family:var(--mono);font-size:16px;min-width:24px;text-align:center;}
+
+/* TABLE */
+.tbl-wrap{flex:1;overflow-y:auto;padding:0;}
+.tbl-wrap::-webkit-scrollbar{width:4px;}
+.tbl-wrap::-webkit-scrollbar-thumb{background:var(--border);}
+.tbl-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--s2);}
+th{padding:10px 12px;text-align:left;font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;white-space:nowrap;border-bottom:1px solid var(--border);}
+td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;}
+.tm{font-family:var(--mono);font-size:12px;color:var(--text2);white-space:nowrap;}
+.tp{font-family:var(--mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.row-acts{display:flex;gap:4px;}
+.btn-e{padding:4px 10px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--blue);cursor:pointer;font-size:12px;font-family:var(--sans);}
+.btn-e:hover{background:rgba(74,158,255,.1);}
+.btn-d{padding:4px 10px;border-radius:5px;border:1px solid var(--danger);background:transparent;color:var(--danger);cursor:pointer;font-size:12px;font-family:var(--sans);}
+.btn-d:hover{background:rgba(255,107,107,.1);}
+.ctag{font-size:11px;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,.06);color:var(--text2);white-space:nowrap;}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;font-size:13px;color:var(--text2);flex-shrink:0;}
+
+/* OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:.2s;}
+.overlay.open{opacity:1;pointer-events:auto;}
+.modal{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:20px;width:90%;max-width:440px;max-height:85vh;overflow-y:auto;}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:14px;}
+.fg{margin-bottom:10px;}
+.fl{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;}
+.m-acts{display:flex;gap:8px;margin-top:14px;justify-content:flex-end;}
+
+/* TOAST */
+.toast-wrap{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{padding:10px 20px;border-radius:8px;font-size:14px;font-weight:500;background:var(--s2);color:var(--text);border:1px solid var(--border);animation:fadeIn .2s;}
+.toast.s{border-color:var(--accent);color:var(--accent);}
+.toast.e{border-color:var(--danger);color:var(--danger);}
+.toast.w{border-color:var(--warn);color:var(--warn);}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+
+/* RESPONSIVE */
+.layout{display:flex;gap:16px;flex:1;overflow:hidden;}
+.left-panel{width:280px;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden;}
+.right-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.scroll{overflow-y:auto;flex:1;}
+
+@media(max-width:768px){
+  .layout{flex-direction:column;}
+  .left-panel{width:100%;max-height:35vh;}
+  .nav-tab{padding:10px 14px;font-size:13px;}
+  .scan-bar .inp{font-size:15px;padding:10px 12px;}
+}
+
+/* BADGE */
+.badge{display:inline-block;font-size:11px;padding:2px 6px;border-radius:3px;background:rgba(76,175,80,.1);color:var(--accent);margin-left:6px;}
+.badge-blue{background:rgba(74,158,255,.1);color:var(--blue);}
+
+/* SUMMARY */
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:16px;}
+.sum-card{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;}
+.sum-val{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent);}
+.sum-lbl{font-size:12px;color:var(--text2);margin-top:4px;}
+
+/* SYNC STATUS BAR */
+.sync-bar{display:flex;align-items:center;gap:8px;padding:4px 16px;background:var(--s2);border-top:1px solid var(--border);font-size:12px;color:var(--text2);flex-shrink:0;cursor:pointer;user-select:none;}
+.sync-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.sync-dot.online{background:#4caf50;}
+.sync-dot.offline{background:#ff6b6b;}
+.sync-dot.syncing{background:#ffb340;animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sync-count{font-family:var(--mono);color:var(--warn);font-weight:600;}
+
+/* SYNC LOG PANEL */
+.sync-panel{position:fixed;bottom:28px;right:0;width:380px;max-height:50vh;background:var(--s1);border:1px solid var(--border);border-radius:12px 0 0 0;display:none;flex-direction:column;z-index:150;box-shadow:0 -4px 20px rgba(0,0,0,.4);}
+.sync-panel.open{display:flex;}
+.sync-panel-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);font-size:14px;font-weight:600;}
+.sync-log{flex:1;overflow-y:auto;padding:8px;font-size:12px;font-family:var(--mono);max-height:40vh;}
+.sync-log-item{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.04);display:flex;gap:6px;align-items:flex-start;}
+.sync-log-item .time{color:var(--text3);white-space:nowrap;flex-shrink:0;}
+.sync-log-item .msg{flex:1;word-break:break-all;}
+.sync-log-item.ok .msg{color:var(--accent);}
+.sync-log-item.fail .msg{color:var(--danger);}
+.sync-log-item.retry .msg{color:var(--warn);}
+.sync-panel-acts{display:flex;gap:6px;padding:8px 14px;border-top:1px solid var(--border);}
+@media(max-width:768px){.sync-panel{width:100%;border-radius:12px 12px 0 0;}}
+</style>
+</head>
+<body style="display:flex;flex-direction:column;height:100vh;">
+
+<div class="nav">
+  <div class="nav-tab active" id="tab-pack" onclick="gotoPage('pack')">📦 裝箱作業</div>
+  <div class="nav-tab" id="tab-prod" onclick="gotoPage('prod')">📋 商品管理</div>
+  <div class="nav-tab" id="tab-export" onclick="gotoPage('export')">📤 匯出</div>
+</div>
+
+<div class="main">
+
+<!-- ====== PACKING PAGE ====== -->
+<div id="pack-page" class="page active">
+  <div class="layout">
+    <div class="left-panel">
+      <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+        <span style="font-size:16px;font-weight:700;flex:1;">箱子列表</span>
+        <button class="btn btn-accent" onclick="openAddBox()" style="font-size:13px;">＋ 新增箱子</button>
+      </div>
+      <div class="scroll" id="box-list"></div>
+    </div>
+    <div class="right-panel">
+      <div id="no-box-hint" style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:16px;">
+        ← 請先新增或選擇一個箱子
+      </div>
+      <div id="scan-area" style="display:none;flex:1;display:none;flex-direction:column;overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <span style="font-size:18px;font-weight:700;" id="cur-box-label"></span>
+          <span style="font-size:12px;color:var(--text2);" id="cur-box-note-label"></span>
+          <div style="margin-left:auto;display:flex;gap:6px;">
+            <button class="btn" onclick="openEditBox()" style="font-size:12px;">✏️ 編輯</button>
+            <button class="btn btn-danger" onclick="deleteBox()" style="font-size:12px;">🗑</button>
+          </div>
+        </div>
+        <div class="scan-bar">
+          <input class="inp" id="scan-in" type="text" inputmode="numeric" placeholder="掃描或輸入條碼 → Enter" autofocus
+            onkeydown="if(event.key==='Enter'){scanItem();event.preventDefault();}">
+          <button class="btn btn-accent" onclick="scanItem()" style="padding:12px 18px;font-size:15px;">加入</button>
+        </div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:8px;">
+          箱內商品 <span id="box-item-count" style="color:var(--accent);font-weight:600;">0</span> 種 ／
+          <span id="box-total-qty" style="color:var(--blue);font-weight:600;">0</span> 件
+        </div>
+        <div class="scroll" id="box-items"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== PRODUCT MANAGEMENT ====== -->
+<div id="prod-page" class="page" style="flex-direction:column;padding:0;">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--s1);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;gap:8px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:22px;font-weight:700;">商品管理</span>
+      <input class="inp inp-sm" id="prod-search" type="text" placeholder="搜尋名稱 / 條碼 / 作品…" oninput="renderProductsDebounced()" style="width:220px;">
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span style="font-size:12px;color:var(--text2);" id="prod-count"></span>
+      <button class="btn btn-accent" onclick="openAddProduct()">＋ 新增商品</button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-card">
+      <table>
+        <thead>
+          <tr>
+            <th>JAN 條碼</th>
+            <th>商品名稱</th>
+            <th>作品</th>
+            <th>分類</th>
+            <th>售價</th>
+            <th>備註</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="prod-tbody"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="prod-pager"></div>
+  </div>
+</div>
+
+<!-- ====== EXPORT PAGE ====== -->
+<div id="export-page" class="page" style="flex-direction:column;">
+  <span style="font-size:18px;font-weight:700;margin-bottom:16px;">📤 匯出資料</span>
+  <div class="sum-grid" id="export-summary"></div>
+  <div style="display:flex;flex-direction:column;gap:12px;max-width:480px;">
+    <div class="card">
+      <div class="card-title">📦 裝箱清單 Excel</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:10px;">每個箱子的內容物明細，包含箱號、商品名、數量等</div>
+      <button class="btn btn-blue" onclick="exportBoxList()">下載裝箱清單</button>
+    </div>
+    <div class="card">
+      <div class="card-title">🛒 POS 商品資料 Excel</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:10px;">可直接匯入 POS 系統的格式，庫存量 = 裝箱總數量</div>
+      <button class="btn btn-blue" onclick="exportPosExcel()">下載 POS 商品資料</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📥 匯入商品 Excel</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:10px;">從 Excel 匯入商品資料，用 JAN 條碼比對：已存在→更新，不存在→新增</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px;">欄位順序：JAN、名稱、作品、售價、庫存量、備註、分類（與 POS 匯出格式一致）</div>
+      <button class="btn btn-blue" onclick="document.getElementById('import-excel').click()">選擇 Excel 檔案</button>
+      <input type="file" id="import-excel" accept=".xlsx,.xls,.xlsm" style="display:none" onchange="importProductExcel(event)">
+    </div>
+    <div class="card">
+      <div class="card-title">💾 備份 / 還原</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:10px;">匯出完整資料 JSON，可在其他裝置還原</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="exportBackup()">匯出備份</button>
+        <button class="btn" onclick="document.getElementById('import-backup').click()">匯入備份</button>
+        <input type="file" id="import-backup" accept=".json" style="display:none" onchange="importBackup(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Add Box Modal -->
+<div class="overlay" id="add-box-overlay">
+  <div class="modal">
+    <div class="modal-title" id="box-modal-title">新增箱子</div>
+    <div class="fg"><label class="fl">箱號 *</label><input class="inp" id="box-id-in" type="text" placeholder="例如 AA-01"></div>
+    <div class="fg"><label class="fl">備註</label><input class="inp" id="box-note-in" type="text" placeholder="例如：精品區右側"></div>
+    <div class="m-acts">
+      <button class="btn" onclick="closeOverlay('add-box-overlay')">取消</button>
+      <button class="btn btn-accent" onclick="saveBox()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="overlay" id="add-prod-overlay">
+  <div class="modal">
+    <div class="modal-title" id="prod-modal-title">新增商品</div>
+    <div class="fg"><label class="fl">JAN 條碼 *</label><input class="inp" id="p-jan" type="text" inputmode="numeric"></div>
+    <div class="fg"><label class="fl">商品名稱 *</label><input class="inp" id="p-name" type="text"></div>
+    <div class="fg"><label class="fl">售價</label><input class="inp" id="p-price" type="number" min="0"></div>
+    <div class="fg"><label class="fl">分類</label><input class="inp" id="p-cat" type="text" placeholder="例如：精品、PVC、黏土人"></div>
+    <div class="fg"><label class="fl">作品 / 系列</label><input class="inp" id="p-series" type="text"></div>
+    <div class="fg"><label class="fl">備註</label><input class="inp" id="p-note" type="text"></div>
+    <div class="m-acts">
+      <button class="btn" onclick="closeOverlay('add-prod-overlay')">取消</button>
+      <button class="btn btn-accent" onclick="saveProduct()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Add Product (from scan) -->
+<div class="overlay" id="quick-add-overlay">
+  <div class="modal">
+    <div class="modal-title">❓ 未知商品</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:12px;">條碼 <b id="qa-jan" style="color:var(--blue);font-family:var(--mono);"></b> 不在商品庫中，要快速新增嗎？</div>
+    <div class="fg"><label class="fl">商品名稱 *</label><input class="inp" id="qa-name" type="text"></div>
+    <div class="fg"><label class="fl">售價</label><input class="inp" id="qa-price" type="number" min="0"></div>
+    <div class="fg"><label class="fl">分類</label><input class="inp" id="qa-cat" type="text"></div>
+    <div class="fg"><label class="fl">作品 / 系列</label><input class="inp" id="qa-series" type="text"></div>
+    <div class="m-acts">
+      <button class="btn" onclick="closeOverlay('quick-add-overlay')">取消</button>
+      <button class="btn btn-accent" onclick="quickAddProduct()">新增並加入箱子</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<!-- Sync Status Bar (bottom) -->
+<div class="sync-bar" onclick="toggleSyncPanel()">
+  <span class="sync-dot" id="sync-dot"></span>
+  <span id="sync-status-text">初始化中…</span>
+  <span id="sync-queue-badge" style="display:none;">待同步: <span class="sync-count" id="sync-queue-count">0</span></span>
+  <span style="margin-left:auto;font-size:11px;color:var(--text3);">▲ 同步紀錄</span>
+</div>
+
+<!-- Sync Log Panel -->
+<div class="sync-panel" id="sync-panel">
+  <div class="sync-panel-head">
+    <span>☁️ 同步紀錄</span>
+    <button class="btn" style="padding:2px 10px;font-size:12px;" onclick="toggleSyncPanel()">✕</button>
+  </div>
+  <div class="sync-log" id="sync-log"></div>
+  <div class="sync-panel-acts">
+    <button class="btn" style="font-size:12px;" onclick="clearSyncLog()">清除紀錄</button>
+    <button class="btn btn-accent" style="font-size:12px;" onclick="forceSync()">🔄 立即同步全部</button>
+  </div>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+// ══════════════════════════ SUPABASE CONFIG ══════════════════════════
+const SB_URL = 'https://vowzhlvpmxetocwkzsmb.supabase.co';
+const SB_KEY = 'sb_publishable_Fo_o7F5MvREVccnJ8rGPIQ_rYNKzUTO';
+const SB_HEADERS = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+const TB_PROD = '2026TCCA_products';
+const TB_BOX = '2026TCCA_boxes';
+const MAX_RETRY = 3;
+
+async function sbFetch(table, opts = {}) {
+  const { method = 'GET', params = '', body, headers = {} } = opts;
+  const url = `${SB_URL}/rest/v1/${table}${params ? '?' + params : ''}`;
+  const res = await fetch(url, {
+    method, headers: { ...SB_HEADERS, ...headers },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!res.ok && method !== 'GET') throw new Error(`HTTP ${res.status}`);
+  if (method === 'GET') return res.json();
+  return true;
+}
+
+// ══════════════════════════ DATA ══════════════════════════
+let products = [];
+let boxes = [];
+let curBoxId = null;
+let editingBoxId = null;
+let editingProdJan = null;
+let sbOnline = false;
+
+function saveLocal() {
+  localStorage.setItem('expo-box-data', JSON.stringify({ products, boxes }));
+}
+function saveData() { saveLocal(); }
+
+// ══════════════════════════ SYNC QUEUE ══════════════════════════
+// All Supabase writes go through this queue — UI never waits
+let syncQueue = [];       // [{ action, payload, retries, id }]
+let syncProcessing = false;
+let syncLogEntries = [];  // [{ time, msg, type:'ok'|'fail'|'retry'|'info' }]
+
+function loadSyncQueue() {
+  try { syncQueue = JSON.parse(localStorage.getItem('expo-box-sync-queue')) || []; } catch(e) { syncQueue = []; }
+}
+function saveSyncQueue() {
+  localStorage.setItem('expo-box-sync-queue', JSON.stringify(syncQueue));
+}
+
+// Enqueue a sync job (called from every action, instant return)
+function enqueueSync(action, payload) {
+  // Deduplicate: if same action+key exists, replace it
+  const key = action + ':' + (payload.jan || payload.id || '');
+  syncQueue = syncQueue.filter(q => (q.action + ':' + (q.payload.jan || q.payload.id || '')) !== key);
+  syncQueue.push({ action, payload, retries: 0, key });
+  saveSyncQueue();
+  updateSyncUI();
+  scheduleSyncProcess();
+}
+
+// Replace old sb* functions — now just enqueue
+function sbSaveProduct(p) { enqueueSync('upsert-product', p); }
+function sbDeleteProduct(jan) { enqueueSync('delete-product', { jan }); }
+function sbSaveBox(b) { enqueueSync('upsert-box', { id: b.id, note: b.note, items: b.items }); }
+function sbDeleteBox(id) { enqueueSync('delete-box', { id }); }
+
+// Execute one sync job
+async function execSync(job) {
+  switch (job.action) {
+    case 'upsert-product':
+      await sbFetch(TB_PROD, { method: 'POST', body: job.payload, headers: { 'Prefer': 'resolution=merge-duplicates' } });
+      break;
+    case 'delete-product':
+      await sbFetch(TB_PROD, { method: 'DELETE', params: `jan=eq.${encodeURIComponent(job.payload.jan)}` });
+      break;
+    case 'upsert-box':
+      await sbFetch(TB_BOX, { method: 'POST', body: job.payload, headers: { 'Prefer': 'resolution=merge-duplicates' } });
+      break;
+    case 'delete-box':
+      await sbFetch(TB_BOX, { method: 'DELETE', params: `id=eq.${encodeURIComponent(job.payload.id)}` });
+      break;
+  }
+}
+
+// Describe a job for log display
+function descJob(job) {
+  const p = job.payload;
+  switch (job.action) {
+    case 'upsert-product': return `商品 ${p.name||p.jan}`;
+    case 'delete-product': return `刪除商品 ${p.jan}`;
+    case 'upsert-box': return `箱子 ${p.id} (${(p.items||[]).length}種)`;
+    case 'delete-box': return `刪除箱子 ${p.id}`;
+  }
+  return job.action;
+}
+
+// Process queue in background
+let _syncTimer = null;
+function scheduleSyncProcess() {
+  if (_syncTimer || syncProcessing) return;
+  _syncTimer = setTimeout(() => { _syncTimer = null; processSyncQueue(); }, 500);
+}
+
+async function processSyncQueue() {
+  if (syncProcessing || !syncQueue.length) return;
+  syncProcessing = true;
+  updateSyncUI();
+
+  while (syncQueue.length) {
+    const job = syncQueue[0];
+    try {
+      await execSync(job);
+      // Success
+      syncQueue.shift();
+      saveSyncQueue();
+      sbOnline = true;
+      addSyncLog(`✅ ${descJob(job)}`, 'ok');
+    } catch (e) {
+      job.retries++;
+      if (job.retries >= MAX_RETRY) {
+        // Give up on this job
+        syncQueue.shift();
+        saveSyncQueue();
+        addSyncLog(`❌ ${descJob(job)} — 重試 ${MAX_RETRY} 次失敗: ${e.message}`, 'fail');
+        toast(`⚠️ 同步失敗: ${descJob(job)}`, 'e');
+      } else {
+        saveSyncQueue();
+        addSyncLog(`🔄 ${descJob(job)} — 重試 ${job.retries}/${MAX_RETRY}`, 'retry');
+        // Wait before retry (1s, 2s, 3s)
+        await new Promise(r => setTimeout(r, job.retries * 1000));
+      }
+    }
+    updateSyncUI();
+  }
+
+  syncProcessing = false;
+  updateSyncUI();
+}
+
+// ══════════════════════════ SYNC LOG ══════════════════════════
+function addSyncLog(msg, type) {
+  const now = new Date();
+  const time = now.toLocaleTimeString('zh-TW', { hour12: false });
+  syncLogEntries.push({ time, msg, type });
+  if (syncLogEntries.length > 200) syncLogEntries = syncLogEntries.slice(-100);
+  renderSyncLog();
+}
+
+function renderSyncLog() {
+  const el = document.getElementById('sync-log');
+  if (!el) return;
+  el.innerHTML = syncLogEntries.slice().reverse().map(e =>
+    `<div class="sync-log-item ${e.type}"><span class="time">${e.time}</span><span class="msg">${e.msg}</span></div>`
+  ).join('');
+}
+
+function clearSyncLog() { syncLogEntries = []; renderSyncLog(); }
+function toggleSyncPanel() { document.getElementById('sync-panel').classList.toggle('open'); }
+
+function updateSyncUI() {
+  const dot = document.getElementById('sync-dot');
+  const text = document.getElementById('sync-status-text');
+  const badge = document.getElementById('sync-queue-badge');
+  const count = document.getElementById('sync-queue-count');
+  if (!dot) return;
+
+  const pending = syncQueue.length;
+  if (syncProcessing) {
+    dot.className = 'sync-dot syncing';
+    text.textContent = `同步中… (${pending} 筆)`;
+  } else if (pending > 0) {
+    dot.className = 'sync-dot syncing';
+    text.textContent = `待同步 ${pending} 筆`;
+  } else if (sbOnline) {
+    dot.className = 'sync-dot online';
+    text.textContent = '☁️ 已同步';
+  } else {
+    dot.className = 'sync-dot offline';
+    text.textContent = '離線模式';
+  }
+  badge.style.display = pending > 0 ? 'inline' : 'none';
+  count.textContent = pending;
+}
+
+// Force sync: re-upload everything currently in memory
+async function forceSync() {
+  addSyncLog('🔄 手動全量同步…', 'info');
+  products.forEach(p => enqueueSync('upsert-product', p));
+  boxes.forEach(b => enqueueSync('upsert-box', { id: b.id, note: b.note, items: b.items }));
+  toast(`已排入 ${products.length + boxes.length} 筆同步`, 's');
+}
+
+// ══════════════════════════ LOAD DATA ══════════════════════════
+async function loadData() {
+  // Always load local first (instant, UI ready immediately)
+  try {
+    const d = JSON.parse(localStorage.getItem('expo-box-data'));
+    if (d) { products = d.products || []; boxes = d.boxes || []; }
+  } catch(e) {}
+
+  // Load pending sync queue
+  loadSyncQueue();
+
+  // Then try Supabase in background (5s timeout)
+  try {
+    const timeout = ms => new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms));
+    const [sbProds, sbBoxes] = await Promise.race([
+      Promise.all([
+        sbFetch(TB_PROD, { params: 'select=jan,name,series,cat,price,stock,note,showOnPos&order=created_at' }),
+        sbFetch(TB_BOX, { params: 'select=id,note,items&order=created_at' })
+      ]),
+      timeout(5000)
+    ]);
+    if (Array.isArray(sbProds) && Array.isArray(sbBoxes)) {
+      products = sbProds.map(p => ({ jan:p.jan, name:p.name, price:p.price||0, cat:p.cat||'', series:p.series||'', note:p.note||'', stock:p.stock, showOnPos:p.showOnPos||false }));
+      boxes = sbBoxes.map(b => ({ id:b.id, note:b.note||'', items:b.items||[] }));
+      sbOnline = true;
+      saveLocal();
+      addSyncLog(`✅ 載入雲端: ${products.length} 商品, ${boxes.length} 箱子`, 'ok');
+    }
+  } catch(e) {
+    sbOnline = false;
+    addSyncLog('⚠️ 無法連接 Supabase，使用本機資料', 'fail');
+  }
+
+  updateSyncUI();
+  // Process any pending queue items from previous session
+  if (syncQueue.length) {
+    addSyncLog(`📤 發現 ${syncQueue.length} 筆待同步，開始處理…`, 'info');
+    scheduleSyncProcess();
+  }
+}
+
+// ══════════════════════════ TOAST ══════════════════════════
+function toast(msg, type) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type||'');
+  t.textContent = msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ══════════════════════════ OVERLAY ══════════════════════════
+function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+
+// ══════════════════════════ NAV ══════════════════════════
+function gotoPage(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(x => x.classList.remove('active'));
+  document.getElementById(p+'-page').classList.add('active');
+  document.getElementById('tab-'+p).classList.add('active');
+  if (p === 'prod') renderProducts();
+  if (p === 'export') renderExportSummary();
+  if (p === 'pack') { renderBoxList(); if (curBoxId) setTimeout(() => document.getElementById('scan-in')?.focus(), 100); }
+}
+
+// ══════════════════════════ BOX MANAGEMENT ══════════════════════════
+function renderBoxList() {
+  const el = document.getElementById('box-list');
+  if (!boxes.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:16px 0;text-align:center;">尚未建立箱子</div>';
+    showScanArea(false);
+    return;
+  }
+  el.innerHTML = boxes.map(b => {
+    const cnt = b.items.reduce((s,i) => s+i.qty, 0);
+    const kinds = b.items.length;
+    return `<div class="box-item ${b.id===curBoxId?'active':''}" onclick="selectBox('${b.id}')">
+      <span class="box-id">${b.id}</span>
+      <div class="box-info">
+        <div style="font-size:13px;color:var(--text)">${kinds} 種商品</div>
+        ${b.note ? '<div class="box-note">'+b.note+'</div>' : ''}
+      </div>
+      <span class="box-count">${cnt} 件</span>
+    </div>`;
+  }).join('');
+}
+
+function selectBox(id) {
+  curBoxId = id;
+  renderBoxList();
+  showScanArea(true);
+  renderBoxItems();
+  setTimeout(() => document.getElementById('scan-in')?.focus(), 80);
+}
+
+function showScanArea(show) {
+  document.getElementById('no-box-hint').style.display = show ? 'none' : 'flex';
+  document.getElementById('scan-area').style.display = show ? 'flex' : 'none';
+  if (show) {
+    const b = boxes.find(x => x.id === curBoxId);
+    if (b) {
+      document.getElementById('cur-box-label').textContent = '📦 ' + b.id;
+      document.getElementById('cur-box-note-label').textContent = b.note || '';
+    }
+  }
+}
+
+function openAddBox() {
+  editingBoxId = null;
+  document.getElementById('box-modal-title').textContent = '新增箱子';
+  document.getElementById('box-id-in').value = '';
+  document.getElementById('box-note-in').value = '';
+  document.getElementById('box-id-in').disabled = false;
+  document.getElementById('add-box-overlay').classList.add('open');
+  document.getElementById('box-id-in').focus();
+}
+
+function openEditBox() {
+  const b = boxes.find(x => x.id === curBoxId);
+  if (!b) return;
+  editingBoxId = b.id;
+  document.getElementById('box-modal-title').textContent = '編輯箱子';
+  document.getElementById('box-id-in').value = b.id;
+  document.getElementById('box-note-in').value = b.note || '';
+  document.getElementById('box-id-in').disabled = true; // can't change ID
+  document.getElementById('add-box-overlay').classList.add('open');
+}
+
+function saveBox() {
+  const id = document.getElementById('box-id-in').value.trim();
+  const note = document.getElementById('box-note-in').value.trim();
+  if (!id) { toast('請輸入箱號', 'e'); return; }
+  if (editingBoxId) {
+    const b = boxes.find(x => x.id === editingBoxId);
+    if (b) b.note = note;
+    toast('已更新 ' + id, 's');
+  } else {
+    if (boxes.find(x => x.id === id)) { toast('箱號已存在', 'e'); return; }
+    boxes.push({ id, note, items: [] });
+    curBoxId = id;
+    toast('已新增箱子 ' + id, 's');
+  }
+  closeOverlay('add-box-overlay');
+  saveData();
+  const b2 = boxes.find(x => x.id === (editingBoxId || id));
+  if (b2) sbSaveBox(b2);
+  renderBoxList();
+  showScanArea(true);
+  renderBoxItems();
+}
+
+function deleteBox() {
+  if (!curBoxId) return;
+  const b = boxes.find(x => x.id === curBoxId);
+  const cnt = b ? b.items.reduce((s,i)=>s+i.qty,0) : 0;
+  const kinds = b ? b.items.length : 0;
+  if (!confirm(`⚠️ 確定要刪除箱子「${curBoxId}」？${cnt > 0 ? '\n\n箱內有 '+kinds+' 種 / '+cnt+' 件商品將一併移除！' : ''}`)) return;
+  const delId = curBoxId;
+  boxes = boxes.filter(x => x.id !== curBoxId);
+  curBoxId = boxes.length ? boxes[0].id : null;
+  saveData();
+  sbDeleteBox(delId);
+  renderBoxList();
+  if (curBoxId) { showScanArea(true); renderBoxItems(); }
+  else showScanArea(false);
+  toast('已刪除箱子', 'w');
+}
+
+// ══════════════════════════ SCAN & BOX ITEMS ══════════════════════════
+function scanItem() {
+  const inp = document.getElementById('scan-in');
+  const jan = inp.value.trim();
+  if (!jan) return;
+  inp.value = '';
+  inp.focus();
+
+  if (!curBoxId) { toast('請先選擇箱子', 'e'); return; }
+  const box = boxes.find(x => x.id === curBoxId);
+  if (!box) return;
+
+  let prod = products.find(p => p.jan === jan);
+  if (!prod) {
+    // Unknown product — auto-create with JAN only, user fills details later
+    prod = { jan, name: '', price: 0, cat: '', series: '', note: '' };
+    products.push(prod);
+    sbSaveProduct(prod);
+    toast(`📝 新條碼 ${jan}，已自動建立（可稍後補資料）`, 'w');
+  }
+
+  // Add to box
+  const existing = box.items.find(i => i.jan === jan);
+  if (existing) { existing.qty++; }
+  else { box.items.push({ jan, qty: 1 }); }
+  saveData();
+  sbSaveBox(box);
+  renderBoxItems();
+  renderBoxList();
+  toast(`✓ ${prod.name} → ${curBoxId}`, 's');
+}
+
+function quickAddProduct() {
+  const jan = document.getElementById('qa-jan').textContent.trim();
+  const name = document.getElementById('qa-name').value.trim();
+  if (!name) { toast('請輸入商品名稱', 'e'); return; }
+  const price = parseInt(document.getElementById('qa-price').value) || 0;
+  const cat = document.getElementById('qa-cat').value.trim();
+  const series = document.getElementById('qa-series').value.trim();
+  const newProd = { jan, name, price, cat, series, note: '' };
+  products.push(newProd);
+  sbSaveProduct(newProd);
+  closeOverlay('quick-add-overlay');
+
+  // Also add to box
+  const box = boxes.find(x => x.id === curBoxId);
+  if (box) {
+    const existing = box.items.find(i => i.jan === jan);
+    if (existing) existing.qty++;
+    else box.items.push({ jan, qty: 1 });
+    sbSaveBox(box);
+  }
+  saveData();
+  renderBoxItems();
+  renderBoxList();
+  toast(`✓ 已新增 ${name} 並加入 ${curBoxId}`, 's');
+  document.getElementById('scan-in').focus();
+}
+
+function adjustBoxQty(jan, delta) {
+  const box = boxes.find(x => x.id === curBoxId);
+  if (!box) return;
+  const item = box.items.find(i => i.jan === jan);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) box.items = box.items.filter(i => i.jan !== jan);
+  saveData();
+  sbSaveBox(box);
+  renderBoxItems();
+  renderBoxList();
+}
+
+function removeBoxItem(jan) {
+  const box = boxes.find(x => x.id === curBoxId);
+  if (!box) return;
+  const item = box.items.find(i => i.jan === jan);
+  const p = products.find(x => x.jan === jan);
+  const label = p ? p.name : jan;
+  const qty = item ? item.qty : 0;
+  if (!confirm(`確定從箱子「${curBoxId}」移除「${label}」？\n數量：${qty} 件`)) return;
+  box.items = box.items.filter(i => i.jan !== jan);
+  saveData();
+  sbSaveBox(box);
+  renderBoxItems();
+  renderBoxList();
+}
+
+function renderBoxItems() {
+  const box = boxes.find(x => x.id === curBoxId);
+  if (!box) return;
+  const el = document.getElementById('box-items');
+  const totalQty = box.items.reduce((s,i) => s+i.qty, 0);
+  document.getElementById('box-item-count').textContent = box.items.length;
+  document.getElementById('box-total-qty').textContent = totalQty;
+
+  if (!box.items.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:24px 0;text-align:center;">箱子是空的，掃描條碼加入商品</div>';
+    return;
+  }
+  el.innerHTML = box.items.map((item, idx) => {
+    const p = products.find(x => x.jan === item.jan);
+    const name = p ? p.name : item.jan;
+    const cat = p?.cat ? `<span class="badge">${p.cat}</span>` : '';
+    const series = p?.series ? `<span class="badge badge-blue">${p.series}</span>` : '';
+    return `<div class="item-row">
+      <span style="font-family:var(--mono);font-size:12px;color:var(--text);min-width:24px;text-align:right;">${idx+1}.</span>
+      <div class="item-name">
+        <div style="font-family:var(--mono);font-size:15px;font-weight:600;color:var(--text);">${item.jan}</div>
+        <div style="font-size:13px;color:var(--text);margin-top:2px;">${p?.name ? p.name : ''} ${cat} ${series}${p?.price ? ' ・ NT$'+p.price.toLocaleString() : ''}</div>
+      </div>
+      <div class="item-qty">
+        <button class="qb" onclick="adjustBoxQty('${item.jan}',-1)">−</button>
+        <span class="qn">${item.qty}</span>
+        <button class="qb" onclick="adjustBoxQty('${item.jan}',1)">＋</button>
+      </div>
+      <button class="qb" style="color:var(--danger);border-color:var(--danger);margin-left:4px;" onclick="removeBoxItem('${item.jan}')">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════ PRODUCT MANAGEMENT ══════════════════════════
+const PROD_PAGE_SIZE = 50;
+let prodPage = 0;
+let _prodTimer = 0;
+function renderProductsDebounced() { clearTimeout(_prodTimer); _prodTimer = setTimeout(() => { prodPage = 0; renderProducts(); }, 200); }
+
+function renderProducts() {
+  const q = (document.getElementById('prod-search')?.value || '').toLowerCase();
+  const list = products.filter(p =>
+    !q || p.name.toLowerCase().includes(q) || p.jan.includes(q) || (p.cat||'').toLowerCase().includes(q) || (p.series||'').toLowerCase().includes(q)
+  );
+  const total = list.length;
+  const totalPages = Math.max(1, Math.ceil(total / PROD_PAGE_SIZE));
+  if (prodPage >= totalPages) prodPage = totalPages - 1;
+  if (prodPage < 0) prodPage = 0;
+  const start = prodPage * PROD_PAGE_SIZE;
+  const page = list.slice(start, start + PROD_PAGE_SIZE);
+
+  document.getElementById('prod-count').textContent = `共 ${products.length} 筆${q ? '，符合 '+total+' 筆' : ''}`;
+
+  const tbody = document.getElementById('prod-tbody');
+  if (!total) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:24px">查無商品</td></tr>';
+    document.getElementById('prod-pager').innerHTML = '';
+    return;
+  }
+  tbody.innerHTML = page.map(p => `
+    <tr>
+      <td class="tm">${p.jan}</td>
+      <td>${p.name}</td>
+      <td style="color:var(--text2);font-size:12px">${p.series||'—'}</td>
+      <td><span class="ctag">${p.cat||'—'}</span></td>
+      <td class="tp">${p.price ? 'NT$ '+p.price.toLocaleString() : '—'}</td>
+      <td style="color:var(--text3);font-size:12px">${p.note||'—'}</td>
+      <td><div class="row-acts">
+        <button class="btn-e" onclick="openEditProduct('${p.jan}')">編輯</button>
+        <button class="btn-d" onclick="deleteProduct('${p.jan}')">刪除</button>
+      </div></td>
+    </tr>
+  `).join('');
+
+  const from = start + 1, to = Math.min(start + PROD_PAGE_SIZE, total);
+  const pager = document.getElementById('prod-pager');
+  if (totalPages <= 1) { pager.innerHTML = ''; return; }
+  pager.innerHTML = `
+    <button class="btn-e" style="padding:4px 12px;" ${prodPage<=0?'disabled':''} onclick="prodPage=0;renderProducts()">⟪</button>
+    <button class="btn-e" style="padding:4px 12px;" ${prodPage<=0?'disabled':''} onclick="prodPage--;renderProducts()">◀</button>
+    <span>第 ${prodPage+1}/${totalPages} 頁（${from}-${to} / 共 ${total} 筆）</span>
+    <button class="btn-e" style="padding:4px 12px;" ${prodPage>=totalPages-1?'disabled':''} onclick="prodPage++;renderProducts()">▶</button>
+    <button class="btn-e" style="padding:4px 12px;" ${prodPage>=totalPages-1?'disabled':''} onclick="prodPage=${totalPages-1};renderProducts()">⟫</button>
+  `;
+}
+
+function openAddProduct() {
+  editingProdJan = null;
+  document.getElementById('prod-modal-title').textContent = '新增商品';
+  document.getElementById('p-jan').value = '';
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-price').value = '';
+  document.getElementById('p-cat').value = '';
+  document.getElementById('p-series').value = '';
+  document.getElementById('p-note').value = '';
+  document.getElementById('p-jan').disabled = false;
+  document.getElementById('add-prod-overlay').classList.add('open');
+  document.getElementById('p-jan').focus();
+}
+
+function openEditProduct(jan) {
+  const p = products.find(x => x.jan === jan);
+  if (!p) return;
+  editingProdJan = jan;
+  document.getElementById('prod-modal-title').textContent = '編輯商品';
+  document.getElementById('p-jan').value = p.jan;
+  document.getElementById('p-name').value = p.name;
+  document.getElementById('p-price').value = p.price || '';
+  document.getElementById('p-cat').value = p.cat || '';
+  document.getElementById('p-series').value = p.series || '';
+  document.getElementById('p-note').value = p.note || '';
+  document.getElementById('p-jan').disabled = true;
+  document.getElementById('add-prod-overlay').classList.add('open');
+}
+
+function saveProduct() {
+  const jan = document.getElementById('p-jan').value.trim();
+  const name = document.getElementById('p-name').value.trim();
+  if (!jan || !name) { toast('JAN 和名稱為必填', 'e'); return; }
+  const data = {
+    jan, name,
+    price: parseInt(document.getElementById('p-price').value) || 0,
+    cat: document.getElementById('p-cat').value.trim(),
+    series: document.getElementById('p-series').value.trim(),
+    note: document.getElementById('p-note').value.trim()
+  };
+  if (editingProdJan) {
+    const idx = products.findIndex(x => x.jan === editingProdJan);
+    if (idx >= 0) products[idx] = data;
+    toast('已更新 ' + name, 's');
+  } else {
+    if (products.find(x => x.jan === jan)) { toast('此 JAN 已存在', 'e'); return; }
+    products.push(data);
+    toast('已新增 ' + name, 's');
+  }
+  closeOverlay('add-prod-overlay');
+  saveData();
+  sbSaveProduct(data);
+  renderProducts();
+}
+
+function deleteProduct(jan) {
+  const p = products.find(x => x.jan === jan);
+  // 檢查商品是否在某些箱子裡
+  const inBoxes = boxes.filter(b => b.items.some(i => i.jan === jan));
+  const boxHint = inBoxes.length ? `\n\n⚠️ 此商品目前在 ${inBoxes.length} 個箱子中（${inBoxes.map(b=>b.id).join(', ')}）\n刪除商品不會移除箱子內的紀錄，但會顯示為條碼。` : '';
+  if (!confirm(`確定刪除商品「${p?.name||jan}」？${boxHint}`)) return;
+  products = products.filter(x => x.jan !== jan);
+  saveData();
+  sbDeleteProduct(jan);
+  renderProducts();
+  toast('已刪除', 'w');
+}
+
+// ══════════════════════════ EXPORT ══════════════════════════
+function renderExportSummary() {
+  const totalProducts = products.length;
+  const totalBoxes = boxes.length;
+  const totalItems = boxes.reduce((s,b) => s + b.items.reduce((s2,i) => s2+i.qty, 0), 0);
+  const totalKinds = new Set(boxes.flatMap(b => b.items.map(i => i.jan))).size;
+  document.getElementById('export-summary').innerHTML = `
+    <div class="sum-card"><div class="sum-val">${totalBoxes}</div><div class="sum-lbl">箱子數</div></div>
+    <div class="sum-card"><div class="sum-val">${totalKinds}</div><div class="sum-lbl">商品種類</div></div>
+    <div class="sum-card"><div class="sum-val">${totalItems}</div><div class="sum-lbl">裝箱總件數</div></div>
+    <div class="sum-card"><div class="sum-val">${totalProducts}</div><div class="sum-lbl">商品庫數量</div></div>
+  `;
+}
+
+function exportBoxList() {
+  if (!boxes.length) { toast('尚無箱子資料', 'e'); return; }
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: 總覽
+  const all = [['箱號','JAN','商品名','分類','作品','數量','售價','備註']];
+  boxes.forEach(b => {
+    b.items.forEach(item => {
+      const p = products.find(x => x.jan === item.jan);
+      all.push([b.id, item.jan, p?.name||'', p?.cat||'', p?.series||'', item.qty, p?.price||'', b.note||'']);
+    });
+  });
+  const ws = XLSX.utils.aoa_to_sheet(all);
+  ws['!cols'] = [10,16,30,8,12,6,8,16].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, ws, '裝箱總覽');
+
+  // Per-box sheets
+  boxes.forEach(b => {
+    if (!b.items.length) return;
+    const rows = [['JAN','商品名','分類','作品','數量','售價']];
+    b.items.forEach(item => {
+      const p = products.find(x => x.jan === item.jan);
+      rows.push([item.jan, p?.name||'', p?.cat||'', p?.series||'', item.qty, p?.price||'']);
+    });
+    const s = XLSX.utils.aoa_to_sheet(rows);
+    s['!cols'] = [16,30,8,12,6,8].map(w=>({wch:w}));
+    // Sheet name max 31 chars, no special chars
+    const sn = b.id.replace(/[\\\/\?\*\[\]]/g,'_').slice(0,31);
+    XLSX.utils.book_append_sheet(wb, s, sn);
+  });
+
+  downloadWorkbook(wb, '裝箱清單.xlsx');
+  toast('已匯出裝箱清單', 's');
+}
+
+function exportPosExcel() {
+  // Gather all items across boxes, sum qty per JAN
+  const qtyMap = {};
+  boxes.forEach(b => b.items.forEach(i => { qtyMap[i.jan] = (qtyMap[i.jan]||0) + i.qty; }));
+  const rows = [['JAN','名稱','作品','售價','庫存量','備註','分類']];
+  products.forEach(p => {
+    rows.push([p.jan, p.name, p.series||'', p.price||'', qtyMap[p.jan]||'', p.note||'', p.cat||'']);
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [16,40,16,8,8,12,8].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, ws, '商品資料');
+  downloadWorkbook(wb, 'POS商品資料.xlsx');
+  toast('已匯出 POS 商品資料', 's');
+}
+
+function importProductExcel(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const wb = XLSX.read(reader.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      if (rows.length < 2) { toast('Excel 沒有資料', 'e'); return; }
+
+      // Detect header row — find row containing 'JAN' or first row
+      let startRow = 0;
+      const hdr = rows[0].map(x => String(x||'').trim());
+      if (hdr.some(h => /jan|條碼/i.test(h))) startRow = 1;
+
+      // Map columns: try matching header, fallback to POS export order
+      let colMap = { jan:0, name:1, series:2, price:3, stock:4, note:5, cat:6 };
+      if (startRow === 1) {
+        const find = (keys) => hdr.findIndex(h => keys.some(k => h.toLowerCase().includes(k)));
+        const jIdx = find(['jan','條碼']); if (jIdx>=0) colMap.jan = jIdx;
+        const nIdx = find(['名稱','商品名']); if (nIdx>=0) colMap.name = nIdx;
+        const sIdx = find(['作品','系列']); if (sIdx>=0) colMap.series = sIdx;
+        const pIdx = find(['售價','價格','price']); if (pIdx>=0) colMap.price = pIdx;
+        const stIdx = find(['庫存','stock']); if (stIdx>=0) colMap.stock = stIdx;
+        const ntIdx = find(['備註','note']); if (ntIdx>=0) colMap.note = ntIdx;
+        const cIdx = find(['分類','cat']); if (cIdx>=0) colMap.cat = cIdx;
+      }
+
+      let added = 0, updated = 0, skipped = 0;
+      for (let i = startRow; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || !r.length) continue;
+        const jan = String(r[colMap.jan]||'').trim();
+        if (!jan) { skipped++; continue; }
+
+        const incoming = {
+          jan,
+          name: String(r[colMap.name]||'').trim(),
+          series: String(r[colMap.series]||'').trim(),
+          price: parseInt(r[colMap.price]) || 0,
+          cat: String(r[colMap.cat]||'').trim(),
+          note: String(r[colMap.note]||'').trim(),
+        };
+
+        const existing = products.find(p => p.jan === jan);
+        if (existing) {
+          // Update: only overwrite non-empty fields from Excel
+          if (incoming.name) existing.name = incoming.name;
+          if (incoming.series) existing.series = incoming.series;
+          if (incoming.price) existing.price = incoming.price;
+          if (incoming.cat) existing.cat = incoming.cat;
+          if (incoming.note) existing.note = incoming.note;
+          sbSaveProduct(existing);
+          updated++;
+        } else {
+          products.push(incoming);
+          sbSaveProduct(incoming);
+          added++;
+        }
+      }
+
+      saveData();
+      renderProducts();
+      toast(`✅ 匯入完成：新增 ${added} 筆、更新 ${updated} 筆${skipped ? '、跳過 '+skipped+' 筆' : ''}`, 's');
+    } catch(err) {
+      console.error('import excel error', err);
+      toast('Excel 讀取失敗：' + err.message, 'e');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = '';
+}
+
+function downloadWorkbook(wb, filename) {
+  const buf = XLSX.write(wb, { bookType:'xlsx', type:'array' });
+  const blob = new Blob([buf], { type:'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ══════════════════════════ BACKUP ══════════════════════════
+function exportBackup() {
+  const data = JSON.stringify({ products, boxes }, null, 2);
+  const blob = new Blob([data], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '裝箱系統備份_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('已匯出備份', 's');
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if (!d.products && !d.boxes) throw 'invalid';
+      if (!confirm(`確定要匯入備份嗎？\n\n將覆蓋現有資料：\n商品 ${(d.products||[]).length} 筆\n箱子 ${(d.boxes||[]).length} 個`)) return;
+      products = d.products || [];
+      boxes = d.boxes || [];
+      curBoxId = boxes.length ? boxes[0].id : null;
+      saveData();
+      renderBoxList();
+      if (curBoxId) { showScanArea(true); renderBoxItems(); }
+      toast('備份匯入成功', 's');
+    } catch(err) {
+      toast('檔案格式錯誤', 'e');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = ''; // reset
+}
+
+// ══════════════════════════ INIT ══════════════════════════
+(async () => {
+  await loadData();
+  renderBoxList();
+  if (curBoxId || boxes.length) {
+    if (!curBoxId && boxes.length) curBoxId = boxes[0].id;
+    if (curBoxId) { showScanArea(true); renderBoxItems(); }
+  }
+  // Show connection status
+  if (sbOnline) toast('☁️ 已連接雲端', 's');
+  else toast('📱 離線模式（資料存本機，連線後自動同步）', 'w');
+})();
+</script>
+</body>
+</html>
